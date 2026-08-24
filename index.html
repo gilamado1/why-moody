@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>WHY ARE YOU MOODY? — Teen Emotion Russian Roulette</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@600;800&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;background:#120d18;overflow:hidden;font-family:'Nunito',sans-serif;}
+  #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;}
+  #stage{position:relative;width:100%;height:100%;max-width:560px;background:#1d1526;overflow:hidden;box-shadow:0 0 80px #000c;}
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
+  #wifeBox{position:absolute;left:5%;right:5%;top:3.5%;background:#fff;border:3px solid #000;border-radius:16px;
+    padding:11px 16px;z-index:6;display:none;text-align:center;font-family:'Bangers',cursive;font-size:22px;
+    color:#111;line-height:1.12;box-shadow:0 6px 0 #00000055;}
+  #wifeBox .mood{font-size:13px;color:#888;letter-spacing:2px;margin-bottom:2px;}
+  #answers{position:absolute;left:0;right:0;bottom:4%;display:none;flex-direction:column;gap:8px;z-index:7;
+    padding:0 22px;max-height:44%;overflow-y:auto;}
+  #answers button{font-family:'Nunito';font-weight:800;font-size:14.5px;padding:11px 13px;background:#fff;
+    border:3px solid #000;border-radius:13px;box-shadow:0 4px 0 #000;cursor:pointer;color:#111;text-align:left;
+    transition:transform .08s;}
+  #answers button:active{transform:translateY(3px);box-shadow:0 1px 0 #000;}
+  #answers button.wrong{background:#ff6b6b;animation:shake .35s;}
+  #answers button.right{background:#6bff8f;}
+  #answers button:disabled{opacity:.75;cursor:default;}
+  @keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+  #hintBtn{position:absolute;right:12px;top:2%;z-index:7;display:none;font-family:'Bangers',cursive;font-size:17px;
+    background:#ffd93d;border:3px solid #000;border-radius:12px;padding:7px 13px;box-shadow:0 4px 0 #000;cursor:pointer;}
+  #hintBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #000;}
+  #hud{position:absolute;bottom:0;left:0;right:0;padding:9px 14px;display:none;z-index:5;pointer-events:none;text-align:center;}
+  .bar-label{font-size:10.5px;font-weight:800;letter-spacing:1px;color:#ffe9c9;text-shadow:0 2px 0 #000;margin-bottom:2px;}
+  .bar{height:12px;background:#00000088;border:2px solid #000;border-radius:8px;overflow:hidden;margin:0 auto 5px;width:72%;}
+  .bar>div{height:100%;width:0%;transition:width .2s;border-radius:6px;}
+  #patienceFill{background:linear-gradient(90deg,#ff4d4d,#ff9d5c,#ffd93d);}
+  #roundLabel{font-family:'Bangers',cursive;font-size:19px;color:#fff;text-shadow:0 3px 0 #000;letter-spacing:2px;}
+  .screen{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+    text-align:center;padding:18px;}
+  #titleScreen{background:url('art/title.png') center/cover no-repeat;}
+  #overScreen{background:url('art/gameover.png') center/cover no-repeat;display:none;}
+  .scrim{position:absolute;inset:0;background:linear-gradient(transparent 30%,rgba(0,0,0,.88));}
+  .inner{position:relative;z-index:2;width:100%;}
+  h1{font-family:'Bangers',cursive;font-size:min(10.5vw,54px);color:#7ee8fa;letter-spacing:2px;
+    text-shadow:0 4px 0 #000,0 0 30px #7ee8fa66,0 8px 0 #00000066;line-height:.98;}
+  .sub{color:#fff;font-weight:800;font-size:14px;text-shadow:0 2px 0 #000;margin:7px 0 3px;}
+  .bigbtn{font-family:'Bangers',cursive;font-size:25px;letter-spacing:2px;background:#a45cff;color:#fff;border:4px solid #000;
+    border-radius:16px;padding:12px 34px;box-shadow:0 7px 0 #000;cursor:pointer;margin-top:13px;}
+  .bigbtn:active{transform:translateY(5px);box-shadow:0 2px 0 #000;}
+  #overTitle{color:#ff5c7a;}
+  #overQuote{font-family:'Bangers',cursive;color:#fff;font-size:20px;text-shadow:0 3px 0 #000;margin-top:6px;}
+  #overStats{color:#ffe9c9;font-size:13.5px;font-weight:800;text-shadow:0 2px 0 #000;margin-top:6px;}
+  .tiny{font-size:11px;color:#ffffff99;margin-top:9px;}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+  <canvas id="cv"></canvas>
+  <div id="wifeBox"><div class="mood">DAUGHTER · <span id="moodTag">MOODY</span></div><div id="wifeText"></div></div>
+  <button id="hintBtn">💡 HINT</button>
+  <div id="answers"></div>
+  <div id="hud">
+    <div id="roundLabel">MOOD SWING #1</div>
+    <div class="bar-label">⚡ DAD CRED (it is finite)</div>
+    <div class="bar"><div id="patienceFill"></div></div>
+  </div>
+  <div class="screen" id="titleScreen"><div class="scrim"></div><div class="inner">
+    <h1>WHY ARE<br>YOU MOODY?</h1>
+    <div class="sub">The emotion is not the emotion. Good luck.</div>
+    <div class="sub" style="font-size:12.5px;color:#ffffffcc">She's crying. Is she sad? Or is she LAUGHING too hard? Guess wrong and find out.</div>
+    <button class="bigbtn" id="startBtn">APPROACH CAREFULLY</button>
+    <div class="tiny">Streak record: <span id="bestLine">0</span> mood swings survived</div>
+  </div></div>
+  <div class="screen" id="overScreen"><div class="scrim"></div><div class="inner">
+    <h1 id="overTitle">DAD CRED: DESTROYED</h1>
+    <div id="overQuote"></div>
+    <div id="overStats"></div>
+    <button class="bigbtn" id="retryBtn">REBUILD TRUST (REPLAY)</button>
+  </div></div>
+</div></div>
+<script>
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),stage=document.getElementById('stage');
+let W=560,H=800;
+function resize(){W=stage.clientWidth;H=stage.clientHeight;cv.width=W*devicePixelRatio;cv.height=H*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);}
+addEventListener('resize',resize);resize();
+const $=id=>document.getElementById(id);
+
+// ---------- AUDIO ----------
+let AC=null;const ac=()=>AC||(AC=new (window.AudioContext||window.webkitAudioContext)());
+function tone(f,dur=.15,type='square',vol=.12,when=0,slide=0){const a=ac(),o=a.createOscillator(),g=a.createGain(),t=a.currentTime+when;
+ o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+dur);
+ g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur+.02);}
+function noise(dur=.3,vol=.2){const a=ac(),n=a.sampleRate*dur,b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);
+ for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);const s=a.createBufferSource();s.buffer=b;const g=a.createGain();g.gain.value=vol;s.connect(g).connect(a.destination);s.start();}
+const SFX={
+ wrong:()=>tone(190,.25,'sawtooth',.16,0,-90),
+ right:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.09,'square',.11,i*.06)),
+ angry:()=>{tone(150,.3,'sawtooth',.18);noise(.25,.15)},
+ hint:()=>tone(880,.12,'sine',.12,0,220),
+ over:()=>[196,185,165,147].forEach((f,i)=>tone(f,.35,'sawtooth',.15,i*.28)),
+ giggle:()=>[880,988,1175,880].forEach((f,i)=>tone(f,.07,'sine',.1,i*.05)),
+};
+
+// ---------- SPRITES ----------
+const SPRITES={};
+function loadSprites(cb){let n=0;const names=['angry','crying','laughing','bored','happy'];
+ names.forEach(k=>{const im=new Image();im.onload=()=>{if(++n===names.length)cb();};im.src='art/sprite_'+k+'.png';SPRITES[k]=im;});}
+
+// ---------- MOOD DATABASE ----------
+// mood: displayed emotion. truth: what's ACTUALLY going on (may differ!)
+const MOODS=[
+ {mood:"CRYING 😭",sprite:'crying',about:"she's crying because she finished her book",
+  wife:["*sniff* I'm FINE.","It's so STUPID.","You wouldn't get it.","*dramatic sob*"],
+  truth:"The book ended. The fictional characters moved on without her.",
+  opts:[{t:"Who do I need to fight?",react:"...okay that's actually sweet. But no.",good:true},
+        {t:"Did someone at school say something?",react:"NO. Why would you go THERE? Now I'm crying about that too."},
+        {t:"Is this about your curfew? Because—",react:"WOW. Way to make it about YOU."},
+        {t:"*panicked look at wife* ...help?",react:"Mom is NOT getting involved. Guess."}],
+  hints:["It involves paper. Or a screen. Words.","Someone DIED. Fictionally.","It ended. The STORY. The story ended."],
+  reveal:"The BOOK. 847 pages. And it just... ENDED. Nobody prepared me!"},
+
+ {mood:"FURIOUS 😠",sprite:'angry',about:"you breathed near her door",
+  wife:["Knock MUCH?","Oh, NOW you care.","I need SPACE.","*eye roll audible from space*"],
+  truth:"You walked past her open door and made eye contact. Unforgivable.",
+  opts:[{t:"I just brought you a snack—",react:"I don't want a— wait is that the good kind? ...NO. Focus. You violated the DOOR."},
+        {t:"Did I do something?",react:"You EXIST at me. Loudly. With your FACE."},
+        {t:"Is this about the Wi-Fi?",react:"The Wi-Fi is FINE. Ugh. Why would you even—"},
+        {t:"Okay I'll just leave—",react:"FINE. Leave. Like everyone leaves. *slams door anyway*"}],
+  hints:["It happened in the last 60 seconds.","It involved a doorway.","You looked at me. With EYE CONTACT. For TWO SECONDS."],
+  reveal:"You LOOKED at me. While walking past. Like I'm a MUSEUM EXHIBIT."},
+
+ {mood:"LAUGHING 🤣",sprite:'laughing',about:"a meme only she understands",
+  wife:["*wheezing*","You don't— *wheeze* —you don't get it.","It's a MEME, dad.","*falls off bed laughing*"],
+  truth:"There is no context available to you. There never was.",
+  opts:[{t:"Show me the meme!",react:"You wouldn't— okay fine— NO. It's FUNNIER if you don't know."},
+        {t:"Is it the dog video again?",react:"That was THREE WEEKS ago. Keep up. But also no."},
+        {t:"*just smile and back away slowly*",react:"YES. Perfect. This is the way. You may live.",good:true},
+        {t:"What's so funny? Tell me!",react:"If I EXPLAIN it, it DIES. Is that what you want? Meme murder?"}],
+  hints:["It's on my phone. It's PERFECT.","You've seen it. You didn't laugh. That was the test.","Explaining it would kill it. Just vibe."],
+  reveal:"It's an inside joke with 14 million people inside it. You wouldn't get it."},
+
+ {mood:"BORED 😑",sprite:'bored',about:"everything, always, forever",
+  wife:["There's NOTHING to do.","I've checked EVERYTHING.","This house is a PRISON.","*sighs in teenage*"],
+  truth:"There are 47 things to do. She has announced all 47 as unacceptable.",
+  opts:[{t:"Want to go get ice cream?",react:"...I mean. I GUESS. If you're ALREADY going. Don't make it a thing.",good:true},
+        {t:"You could clean your room?",react:"I said there's nothing to DO, not nothing to AVOID."},
+        {t:"When I was your age—",react:"*instantly asleep*"},
+        {t:"Read a book?",react:"I'm BORED, not BORING."}],
+  hints:["The cure involves leaving this house.","It's cold. It's sweet. It has sprinkles.","You were already going to the store anyway. Wink."],
+  reveal:"Ice cream. Obviously. But you have to pretend it was YOUR idea to leave the house."},
+
+ {mood:"HAPPY 😊 (SUSPICIOUS)",sprite:'happy',about:"something happened and she's not saying what",
+  wife:["Nothing! I'm just happy!","Can't a girl be happy??","Stop ASKING.","*giggles*"],
+  truth:"Something good happened. She'll tell you in 3-5 business days.",
+  opts:[{t:"I'm so glad you're happy!",react:"Why are you being WEIRD about it? Ugh. *still happy though*",good:true},
+        {t:"What happened. Tell me everything.",react:"And now I'm NOT happy. Congratulations. You've ruined a perfectly good mood."},
+        {t:"Did you get a boyfriend?",react:"DAD. OH MY GOD. *storms off, still happy, angrily*"},
+        {t:"Are you feeling okay?",react:"I'm HAPPY and you're treating it like a FEVER."}],
+  hints:["Don't investigate. Just accept the win.","It's good news. You'll learn when you're older.","Enjoy it. It's load-bearing happiness. Don't poke it."],
+  reveal:"Something good happened and if you INTERROGATE it, it will UNHAPPEN."},
+
+ {mood:"ANGRY (but crying) 😡😭",sprite:'crying',about:"her friend canceled plans",
+  wife:["*sniff* It's NOTHING.","She just CANCELED.","Whatever. I don't even CARE.","*clearly cares*"],
+  truth:"Best friend canceled Saturday. The world has ended. Saturday specifically.",
+  opts:[{t:"Are you okay?",react:"I SAID I'm fine! *cries harder*"},
+        {t:"That stinks. Want to watch a movie and eat junk food?",react:"...I'm still mad. But yes. Don't tell Mom I said yes.",good:true},
+        {t:"You'll make other plans!",react:"THERE ARE NO OTHER PLANS. THERE WAS ONLY SATURDAY."},
+        {t:"Her loss!",react:"Don't talk about her like that! Only I'VE allowed to be mad at her!"}],
+  hints:["It involves a person she likes. Usually.","A day of the week was ruined.","The answer involves snacks and a screen and NOT mentioning it again."],
+  reveal:"She CANCELED. Saturday is RUINED. But also... movie night could heal me. Maybe."},
+
+ {mood:"SILENT TREATMENT 🤐",sprite:'bored',about:"you sang in the car. In front of her friend.",
+  wife:["...","...","...","*puts one earbud in*"],
+  truth:"You sang. Loudly. To a song she likes. In front of Madison. She will never recover.",
+  opts:[{t:"Silence back. Respect the bit.",react:"...acceptable. The silence is noted and appreciated.",good:true},
+        {t:"Are we good?",react:"*removes earbud* Are WE good? *reinstates earbud*"},
+        {t:"I'm sorry for singing.",react:"It wasn't the singing. It was the VIBES. And the singing."},
+        {t:"Want to get food?",react:"*considers* ...I want tacos. This changes nothing between us."}],
+  hints:["There was a car. There was a passenger. There was a witness.","You did a PERFORMANCE.","Madison was there. MADISON. WAS THERE."],
+  reveal:"You sang 'Shake It Off' at a volume I cannot legally describe. Madison made EYE CONTACT with me."},
+
+ {mood:"DRAMATIC DESPAIR 🎭",sprite:'crying',about:"a minor homework inconvenience",
+  wife:["My life is OVER.","Everything is RUINED.","You don't UNDERSTAND.","*flops onto bed*"],
+  truth:"She has homework due tomorrow. It's 7pm. This is the entire crisis.",
+  opts:[{t:"Sit with me, we'll knock it out together.",react:"...fine. But if I fail it's YOUR fault. *starts working*"},
+        {t:"How much is there really?",react:"SO much. Pages. WORDS. A whole ESSAY. *it is 3 paragraphs*"},
+        {t:"You should have started earlier.",react:"*gasp* BETRAYED. In my own HOME."},
+        {t:"Want a snack first?",react:"*sniff* ...yeah okay. But then doom."}],
+  hints:["It's school-related. It's due SOON.","It involves writing. Approximately three paragraphs.","It was assigned two weeks ago. Time is fake."],
+  reveal:"The ESSAY. Due TOMORROW. Which is basically NOW. Time is a CONSTRUCT."},
+
+ {mood:"GIGGLING AT PHONE 🤭",sprite:'laughing',about:"group chat chaos, do not engage",
+  wife:["*typing furiously*","*giggle*","*typing*","*cackle*"],
+  truth:"The group chat is ACTIVE. You are not in the group chat. You will never be in the group chat.",
+  opts:[{t:"*quietly place snack within arm's reach, exit*",react:"*grabs snack without looking* ...he's learning.",good:true},
+        {t:"Who are you texting?",react:"NOBODY. *hides phone* It's NOBODY. Why are you LIKE this?"},
+        {t:"What's funny?",react:"If I tell you, the chat will KNOW. They always know."},
+        {t:"Shouldn't that phone be charging?",react:"AND SHOULDNT YOUR OPINION BE CHARGING? Oh wait it has NO battery."}],
+  hints:["Do not engage. This is a nature documentary.","The chat provides everything: joy, drama, snacks leverage.","Approach slowly with snacks. Do not make eye contact with the phone."],
+  reveal:"The GROUP CHAT, dad. There are 6 girls and 400 messages per hour. Respect the ecosystem."},
+
+ {mood:"RAGE 😤",sprite:'angry',about:"you asked how her day was",
+  wife:["UGH.","Why does everyone ASK that?","It was FINE. *it was not fine*","Stop TALKING."],
+  truth:"Her day was bad for reasons she's still assembling. The question was fine. The timing was not.",
+  opts:[{t:"*nod silently, leave snacks, retreat*",react:"...finally. SOMEONE gets it.",good:true},
+        {t:"Do you want to talk about it?",react:"NO. That's why I said UGH."},
+        {t:"Was it the teacher again?",react:"It's not about the TEACHER, it's about EVERYTHING. And also the teacher."},
+        {t:"Rough day, huh?",react:"*glare that could melt steel*"}],
+  hints:["Do not offer solutions. Do not offer questions. Offer EXISTENCE.","The answer is snacks and silence.","She needs 20 minutes. Then she'll tell you everything. Wait for it."],
+  reveal:"I needed to decompress! You can't just ASK things the SECOND I walk in! ...also the teacher thing. I'll tell you later."}
+];
+const WRONG_LINES=["*dramatic gasp*","INCREDIBLE. Wrong, but confident.","I can't with you right now.","*aggressive eye-roll*","Mom would've gotten it. (She wouldn't have.)"];
+
+// ---------- STATE ----------
+let G=null, particles=[], floats=[], shakeT=0, tPrev=performance.now();
+function newGame(){return{queue:shuffle([...MOODS.keys()]),qi:-1,cred:100,credMax:100,round:0,survived:0,
+ best:+(localStorage.wym_best||0),d:null,phase:'intro',sprite:'bored',spriteTarget:'bored',hintLevel:0};}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+// ---------- PARTICLES ----------
+function burst(x,y,color,n=18,spread=4){for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random()-.5)*spread*60,vy:-Math.random()*220-60,g:420,r:3+Math.random()*5,c:color,life:1,rot:Math.random()*6,vr:(Math.random()-.5)*10});}
+function floaty(txt,color){floats.push({txt,color,x:W*(.3+Math.random()*.4),y:H*.42,life:1});}
+
+// ---------- FLOW ----------
+function startMood(){
+  G.qi++; if(G.qi>=G.queue.length)G.queue=G.queue.concat(shuffle([...MOODS.keys()]));
+  G.d=MOODS[G.queue[G.qi%MOODS.length]];
+  G.round++; G.hintLevel=0; G.phase='guessing';
+  G.credMax=100+Math.min(40,G.round*4);
+  G.cred=G.credMax*.8;
+  G.spriteTarget=G.d.sprite;
+  $('roundLabel').textContent='MOOD SWING #'+G.round;
+  $('moodTag').textContent=G.d.mood;
+  $('wifeBox').style.display='block';$('hintBtn').style.display='block';
+  showAnswers();
+  sayLine(pick(G.d.wife));
+  SFX.angry();shakeT=.5;
+}
+function pick(a){return a[Math.floor(Math.random()*a.length)];}
+function showAnswers(){const el=$('answers');el.innerHTML='';
+ const order=[...G.d.opts.keys()].sort(()=>Math.random()-.5);
+ order.forEach(i=>{const b=document.createElement('button');b.textContent=G.d.opts[i].t;b.onclick=()=>answer(i,b);el.appendChild(b);});
+ el.style.display='flex';}
+function sayLine(t){$('wifeText').textContent='"'+t+'"';}
+
+function answer(i,btn){
+  const opt=G.d.opts[i];
+  if(opt.good){
+    G.phase='won';
+    btn.classList.add('right');
+    document.querySelectorAll('#answers button').forEach(b=>b.disabled=true);
+    SFX.right();
+    sayLine(G.d.reveal);
+    G.survived++; if(G.survived>G.best){G.best=G.survived;localStorage.wym_best=G.best;}
+    G.spriteTarget='happy';
+    burst(W*.5,H*.45,'#ffd93d',30,5); burst(W*.5,H*.45,'#7ee8fa',20,4);
+    floaty('+DAD CRED','#6bff8f');
+    setTimeout(()=>{$('wifeBox').style.display='none';$('answers').style.display='none';startMood();},2800);
+  } else {
+    btn.classList.add('wrong');
+    SFX.wrong(); shakeT=.6;
+    G.cred-=G.credMax*.15+2;
+    sayLine(opt.react+' '+pick(WRONG_LINES));
+    // emotion escalates randomly on wrong guesses — she's volatile
+    const pool=['angry','crying','bored'];
+    G.spriteTarget=pool[Math.floor(Math.random()*pool.length)];
+    burst(W*.5,H*.45,'#ff6b6b',14,4);
+    floaty('-CRED','#ff4d4d');
+    setTimeout(()=>{btn.remove();},450);
+    if(G.cred<=0)gameOver(opt.t);
+  }
+}
+$('hintBtn').onclick=()=>{
+  if(!G||G.phase==='over')return;
+  if(G.hintLevel>=G.d.hints.length){
+    sayLine("Another hint?? FINE. It's about: "+G.d.about+".");
+    G.hintLevel++; G.cred-=5; SFX.angry();
+  } else {
+    sayLine("💡 "+G.d.hints[G.hintLevel]); G.hintLevel++; G.cred-=3; SFX.hint();
+  }
+  if(G.cred<=0)gameOver("Too many hints.");
+};
+
+function gameOver(lastGuess){
+  if(G.phase==='over')return;
+  G.phase='over'; SFX.over();
+  ['wifeBox','answers','hintBtn','hud'].forEach(id=>$(id).style.display='none');
+  $('overQuote').textContent='"'+(G.d.reveal||"")+'"';
+  $('overStats').textContent=`Survived ${G.survived} mood swing(s) · Reached #${G.round} · Streak record: ${G.best}`;
+  $('overScreen').style.display='flex';
+}
+function startGame(){
+  G=newGame(); particles=[];floats=[];
+  $('titleScreen').style.display='none';$('overScreen').style.display='none';
+  $('hud').style.display='block';ac();
+  startMood();
+}
+$('startBtn').onclick=startGame;
+$('retryBtn').onclick=startGame;
+$('bestLine').textContent=localStorage.wym_best||0;
+
+// ---------- LOOP ----------
+function loop(now){
+  const dt=Math.min(.05,(now-tPrev)/1000);tPrev=now;
+  const t=now/1000;
+  if(G&&G.phase!=='over'){
+    if($('answers').style.display!=='none'&&G.phase==='guessing'){
+      G.cred-=dt*(.35+G.round*.03);
+      if(G.cred<=0)gameOver("You took too long.");
+    }
+    $('patienceFill').style.width=Math.max(0,G.cred/G.credMax*100)+'%';
+  }
+  update(dt);draw(t);
+  requestAnimationFrame(loop);
+}
+function update(dt){
+  // sprite mood transition: quick swap once target differs (with a flash burst)
+  if(G && G.sprite!==G.spriteTarget){
+    burst(W*.5,H*.45,'#ffffff',10,3);
+    G.sprite=G.spriteTarget;
+  }
+  particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt;p.rot+=p.vr*dt;p.life-=dt*1.4;});
+  particles=particles.filter(p=>p.life>0);
+  floats.forEach(f=>{f.y-=60*dt;f.life-=dt*.9;});
+  floats=floats.filter(f=>f.life>0);
+}
+requestAnimationFrame(loop);
+
+// ---------- DRAW ----------
+let bgStars=[...Array(40)].map(()=>({x:Math.random(),y:Math.random()*.6,r:Math.random()*1.5+.5,s:Math.random()*20+8}));
+function draw(t){
+  ctx.save();
+  if(shakeT>0){shakeT=Math.max(0,shakeT-.016);ctx.translate((Math.random()-.5)*shakeT*24,(Math.random()-.5)*shakeT*24);}
+  // sky gradient (mood-tinted)
+  const mood=G?(G.sprite==='angry'?[.35,.12,.18]:G.sprite==='crying'?[.15,.2,.4]:G.sprite==='laughing'?[.3,.25,.1]:G.sprite==='happy'?[.25,.15,.4]:[.2,.15,.3]):[.2,.15,.3];
+  const pulse=.5+Math.sin(t*2)*.08;
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,`rgb(${mood[0]*255*pulse},${mood[1]*255*pulse},${mood[2]*255*pulse})`);
+  g.addColorStop(1,'#171021');
+  ctx.fillStyle=g;ctx.fillRect(-30,-30,W+60,H+60);
+  // twinkling stars
+  bgStars.forEach(s=>{const tw=.4+Math.sin(t*s.s)*.35;ctx.fillStyle=`rgba(255,240,200,${tw*.7})`;
+    ctx.beginPath();ctx.arc(s.x*W,s.y*H,s.r,0,7);ctx.fill();});
+  // moon
+  ctx.fillStyle='#f5e6c8';ctx.beginPath();ctx.arc(W*.85,H*.14,26,0,7);ctx.fill();
+  ctx.fillStyle='rgba(0,0,0,.08)';ctx.beginPath();ctx.arc(W*.85-8,H*.14-5,20,0,7);ctx.fill();
+  // parallax hills
+  ctx.fillStyle='#241a33';
+  ctx.beginPath();ctx.moveTo(0,H*.62);
+  for(let x=0;x<=W;x+=40)ctx.lineTo(x,H*.62-Math.sin(x*.01+t*.15)*14-((x*7)%53));
+  ctx.lineTo(W,H*.75);ctx.lineTo(0,H*.75);ctx.fill();
+  ctx.fillStyle='#1a1226';
+  ctx.beginPath();ctx.moveTo(0,H*.7);
+  for(let x=0;x<=W;x+=30)ctx.lineTo(x,H*.7-Math.sin(x*.008-t*.1)*18-((x*3)%37));
+  ctx.lineTo(W,H*.82);ctx.lineTo(0,H*.82);ctx.fill();
+  // floor
+  ctx.fillStyle='#2b1f3d';ctx.fillRect(0,H*.78,W,H*.25);
+  // fairy lights
+  for(let i=0;i<8;i++){const lx=W*.06+i*W*.125,ly=H*.1+Math.sin(i*1.7)*8+Math.sin(t*2+i)*3;
+    ctx.strokeStyle='#ffffff22';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(lx-W*.06,ly-Math.sin(t*2+i-1)*3);ctx.quadraticCurveTo(lx,ly+14,lx+W*.06,ly-Math.sin(t*2+i+1)*3);ctx.stroke();
+    const hue=(t*40+i*40)%360;ctx.fillStyle=`hsl(${hue},80%,70%)`;
+    ctx.beginPath();ctx.arc(lx,ly+10,4,0,7);ctx.fill();}
+  // poster on wall
+  ctx.fillStyle='#3d2a52';ctx.fillRect(W*.08,H*.3,70,90);
+  ctx.strokeStyle='#7ee8fa';ctx.lineWidth=2;ctx.strokeRect(W*.08+6,H*.3+6,58,78);
+  ctx.fillStyle='#7ee8fa33';ctx.beginPath();ctx.arc(W*.08+35,H*.3+35,16,0,7);ctx.fill();
+  ctx.fillStyle='#ffffff55';ctx.font='10px Nunito';ctx.fillText('BAND',W*.08+22,H*.3+72);
+
+  if(!G){ctx.restore();return;}
+
+  // ---- DAUGHTER SPRITE (center, animated) ----
+  const spr=SPRITES[G.sprite];
+  if(spr&&spr.complete){
+    const bobY=Math.sin(t*(G.phase==='won'?3:5))*6;
+    const scale=H/560; // fit sprite
+    const sw=spr.width*scale*.9, sh=spr.height*scale*.9;
+    const sx=W*.5-sw/2, sy=H*.72-sh+bobY;
+    // glow behind her matching mood
+    const glowC=G.sprite==='angry'?'255,80,80':G.sprite==='crying'?'80,140,255':G.sprite==='laughing'?'255,220,80':G.sprite==='happy'?'180,120,255':'160,160,180';
+    const gr=ctx.createRadialGradient(W*.5,sy+sh/2,10,W*.5,sy+sh/2,sh*.7);
+    gr.addColorStop(0,`rgba(${glowC},.25)`);gr.addColorStop(1,`rgba(${glowC},0)`);
+    ctx.fillStyle=gr;ctx.fillRect(0,0,W,H);
+    // shadow
+    ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(W*.5,H*.72+8,sw*.3,12,0,0,7);ctx.fill();
+    ctx.drawImage(spr,sx,sy,sw,sh);
+    // mood-specific particles
+    if(G.sprite==='crying'&&Math.random()<.15)particles.push({x:W*.5+(Math.random()-.5)*sw*.5,y:sy+sh*.25,vx:(Math.random()-.5)*40,vy:80,g:300,r:3,c:'#7ec8ff',life:.8,rot:0,vr:0});
+    if(G.sprite==='angry'&&Math.random()<.1)particles.push({x:W*.5+(Math.random()-.5)*sw*.4,y:sy+10,vx:(Math.random()-.5)*30,vy:-60,g:-30,r:4,c:'#ff6b6b',life:.9,rot:0,vr:0});
+    if(G.sprite==='happy'&&Math.random()<.12)particles.push({x:W*.5+(Math.random()-.5)*sw*.6,y:sy+sh*.3,vx:(Math.random()-.5)*20,vy:-50,g:-20,r:3.5,c:'#ff9ecf',life:1,rot:0,vr:2});
+    if(G.sprite==='laughing'&&Math.random()<.12)particles.push({x:W*.5+(Math.random()-.5)*sw*.5,y:sy+sh*.3,vx:(Math.random()-.5)*60,vy:-90,g:60,r:3,c:'#ffd93d',life:.8,rot:0,vr:4});
+    if(G.sprite==='bored'&&Math.random()<.05)particles.push({x:W*.5+sw*.3,y:sy+20,vx:10,vy:-30,g:-10,r:2.5,c:'#ffffff88',life:1.2,rot:0,vr:0}); // bored sigh puff
+  }
+
+  // ---- DAD (small, corner, nervous) ----
+  const dx=W*.14,dy=H*.66+Math.sin(t*6)*2;
+  ctx.fillStyle='#3a6ea5';ctx.beginPath();ctx.ellipse(dx,dy+16,20,22,0,0,7);ctx.fill();
+  ctx.fillStyle='#f2c491';ctx.beginPath();ctx.arc(dx,dy-8,15,0,7);ctx.fill();
+  ctx.fillStyle='#888';ctx.beginPath();ctx.arc(dx,dy-13,14,Math.PI,0);ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(dx-5,dy-10,4.5,0,7);ctx.arc(dx+5,dy-10,4.5,0,7);ctx.fill();
+  ctx.fillStyle='#000';ctx.beginPath();ctx.arc(dx-4,dy-9,2,0,7);ctx.arc(dx+6,dy-9,2,0,7);ctx.fill();
+  ctx.strokeStyle='#333';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(dx-4,dy-1);ctx.quadraticCurveTo(dx,dy+2,dx+4,dy-1);ctx.stroke();
+  // question marks
+  ctx.fillStyle=`rgba(255,255,255,${.4+Math.sin(t*3)*.3})`;ctx.font='18px Bangers';
+  ctx.fillText('?',dx+22,dy-24-Math.sin(t*2)*5);
+  ctx.font='13px Bangers';ctx.fillText('?',dx-28,dy-16-Math.cos(t*2.2)*7);
+
+  // particles + floats
+  particles.forEach(p=>{ctx.save();ctx.globalAlpha=Math.max(0,p.life);ctx.translate(p.x,p.y);ctx.rotate(p.rot);
+    ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(0,0,p.r,0,7);ctx.fill();ctx.restore();});
+  floats.forEach(f=>{ctx.save();ctx.globalAlpha=Math.max(0,f.life);ctx.fillStyle=f.color;
+    ctx.font='26px Bangers';ctx.textAlign='center';ctx.fillText(f.txt,f.x,f.y);ctx.restore();});
+  ctx.textAlign='left';
+  ctx.restore();
+}
+
+loadSprites(()=>{/* sprites ready */});
+</script>
+</body>
+</html>
